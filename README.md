@@ -113,11 +113,19 @@ files are used against fixed host buffers without validation.
 
 ## Advisory and CVE status
 
-Five repository advisories are published on this repository
-(RIND-2026-001, 002, 003, 004, 005) with CVE IDs requested through GitHub's
-advisory process (pending assignment, typically a few business days). The
-remaining findings carry complete code-level evidence in the findings
-report; we will file advisories for them on request or as they are triaged.
+Five repository advisories are published on this repository, with CVE IDs
+requested from GitHub's CNA (pending assignment, typically a few business
+days). The remaining findings carry complete code-level evidence in the
+findings report; we will file advisories for them on request or as they are
+triaged.
+
+| Finding | Advisory |
+|---|---|
+| RIND-2026-001 | [GHSA-gcfq-jmqv-cq2m](https://github.com/nnxdot/rindless/security/advisories/GHSA-gcfq-jmqv-cq2m) |
+| RIND-2026-002 | [GHSA-jv85-63v3-4rp6](https://github.com/nnxdot/rindless/security/advisories/GHSA-jv85-63v3-4rp6) |
+| RIND-2026-003 | [GHSA-rwg4-72w4-fmf6](https://github.com/nnxdot/rindless/security/advisories/GHSA-rwg4-72w4-fmf6) |
+| RIND-2026-004 | [GHSA-55c7-5hjx-28hf](https://github.com/nnxdot/rindless/security/advisories/GHSA-55c7-5hjx-28hf) |
+| RIND-2026-005 | [GHSA-j575-m9v2-m52x](https://github.com/nnxdot/rindless/security/advisories/GHSA-j575-m9v2-m52x) |
 
 ## Method
 
