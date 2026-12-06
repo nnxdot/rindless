@@ -108,9 +108,19 @@ engine's cart dispatch dereferences the attacker's value:
       dereferenced the attacker's value
 ```
 
-Conditions for the remote variant: the victim hosts a session with port
-7064 reachable (users port-forward for internet LAN play) and is actively
-in a multiplayer exchange.
+Two remote variants demonstrated:
+
+- **Victim-hosted** ([`poc/poc_remote.cpp`](poc/poc_remote.cpp)): the victim
+  port-forwards 7064 and is actively playing.
+- **Attacker-hosted** ([`poc/poc_remote_hosted.cpp`](poc/poc_remote_hosted.cpp)):
+  the **attacker hosts the session and the victim joins it by IP** - the
+  ordinary "join this address" flow. No port-forward, no inbound
+  reachability, no credentials; one forged reply from the session host
+  corrupts the same pointer through the victim's real state machine.
+
+Both end with the engine's real cart virtual dispatch dereferencing the
+attacker's value. Shared condition: the victim is in a multiplayer session
+(definitionally) with their game holding the wireless-host role.
 
 Representative output (all in [`evidence/`](evidence/)):
 

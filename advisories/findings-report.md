@@ -82,12 +82,19 @@ engine's cart virtual dispatch then dereferences the attacker's value:
       dereferenced the attacker's value
 ```
 
-Conditions: the victim hosts a session (port 7064 reachable - users
-port-forward for internet LAN play) and is actively in a multiplayer
-exchange. Session join requires no credentials; the data channel processes
-peer replies before any game-state exchange. Full log:
-`evidence/poc_remote.log` (loopback sockets - the same code path a
-forwarded port serves).
+Conditions, two variants demonstrated:
+- **Victim-hosted:** the victim port-forwards 7064 and is actively in a
+  multiplayer exchange (`poc/poc_remote.cpp`,
+  `evidence/poc_remote.log`).
+- **Attacker-hosted (no port-forward):** the ATTACKER hosts the session and
+  the victim joins it by IP - the ordinary "join this address" flow. The
+  victim joins with no inbound reachability and no credentials; once their
+  game holds the wireless-host role, the attacker's single forged reply
+  corrupts the same pointer through the same path
+  (`poc/poc_remote_hosted.cpp`, `evidence/poc_remote_hosted.log`).
+
+Both variants end with the engine's real cart virtual dispatch
+dereferencing the attacker's value.
 
 **Fix:** reject `aid` outside 1..15 in both `RecvReplies` implementations
 (and ideally validate `SenderID` against the session player list).
