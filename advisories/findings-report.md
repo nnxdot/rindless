@@ -608,6 +608,18 @@ stale `so->so_m` buffer with desynchronized length fields flows into
 
 Fix for melonDS: update the vendored libslirp snapshot to 4.9.8+.
 
+**Verification status (honest):** code-verified against the upstream fix
+commits; PoC pending. Attempts so far: an in-process drive of the real
+`icmp_receive` via the tracked ping socket with a room-filling forged reply
+(`poc/poc_icmp_desync.c`) ran clean under ASan - at `len == M_ROOM` the
+`memmove` stays in-bounds because the upstream fix's trigger requires the
+desynchronized state to persist into `icmp_reflect` in the exact shape
+upstream issue #105 documents; 2000 randomized reply scenarios through the
+vendored pcap reproducer also ran clean (the pcap feed is guest-direction
+only, so network-direction replies need the socket path). The finding
+stands on the upstream-fix differential; the scenario reconstruction
+continues.
+
 ## libslirp sweep status
 
 - ncsi.c: **confirmed vulnerable** (vendored:139 reflects mfr_id; only the
