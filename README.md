@@ -183,6 +183,9 @@ from GitHub's CNA (pending assignment, typically a few business days).
 | RIND-2026-013 | [GHSA-549h-3763-8588](https://github.com/nnxdot/rindless/security/advisories/GHSA-549h-3763-8588) |
 | RIND-2026-014 | [GHSA-mqv8-85fg-m625](https://github.com/nnxdot/rindless/security/advisories/GHSA-mqv8-85fg-m625) |
 | RIND-2026-015 | [GHSA-gq7m-c45g-45gx](https://github.com/nnxdot/rindless/security/advisories/GHSA-gq7m-c45g-45gx) |
+| RIND-2026-016 | [GHSA-85f8-357h-7cf6](https://github.com/nnxdot/rindless/security/advisories/GHSA-85f8-357h-7cf6) - bundles libslirp vulnerable to CVE-2026-95507 |
+| RIND-2026-017 | [GHSA-2p34-68jj-ww2g](https://github.com/nnxdot/rindless/security/advisories/GHSA-2p34-68jj-ww2g) - bundles libslirp vulnerable to CVE-2026-95508 |
+| RIND-2026-018 | [GHSA-vwcm-89hj-fwfv](https://github.com/nnxdot/rindless/security/advisories/GHSA-vwcm-89hj-fwfv) - bundles libslirp with ICMP desync and other upstream-fixed defects |
 
 ## Method
 

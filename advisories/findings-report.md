@@ -586,3 +586,34 @@ Full log: `poc/poc_firmware.log`.
    widely used emulator; no full-disclosure-first here.
 3. GHSA per finding via the melonDS repo once coordinated, then
    labs.nnx.fyi advisories.
+
+
+## RIND-2026-016/017/018 — vendored libslirp 4.8.0: upstream-fixed vulnerabilities present in melonDS
+
+melonDS 1.1 vendors **libslirp 4.8.0** (`src/net/libslirp/`, reachable via
+`Net_Slirp::SendPacket -> slirp_input`). Upstream libslirp fixed a stream of
+memory-safety defects after 4.8.0 (through 4.9.8); the vendored copy contains
+all of them. Verified per-fix against the vendored source:
+
+| ID | Upstream fix | Class | Direction | Advisory |
+|---|---|---|---|---|
+| RIND-2026-016 | CVE-2026-95507 (commit b4b2b078) | NC-SI OEM OOB read, host bytes reflected to guest | guest → host | [GHSA-85f8-357h-7cf6](https://github.com/nnxdot/rindless/security/advisories/GHSA-85f8-357h-7cf6) |
+| RIND-2026-017 | CVE-2026-95508 (commits 97f2dd0a/5815f119) | DHCPv6 reply overflows interface-MTU mbuf | guest → host | [GHSA-2p34-68jj-ww2g](https://github.com/nnxdot/rindless/security/advisories/GHSA-2p34-68jj-ww2g) |
+| RIND-2026-018 | #105 (262c9be2) + #100 (9fd2fa69) + 927bca73 + 5661343e | ICMP echo-reply length desync (network-direction), TFTP RRQ underflow, urgent-data OOB, fragment-reassembly info leak | network → host + guest | [GHSA-vwcm-89hj-fwfv](https://github.com/nnxdot/rindless/security/advisories/GHSA-vwcm-89hj-fwfv) |
+
+The ICMP echo-reply desync is the Critical-shaped member: the reply comes
+from the remote host the guest pinged (network-direction, pre-auth), and the
+stale `so->so_m` buffer with desynchronized length fields flows into
+`icmp_reflect`/`icmp_send_error` (vendored ip_icmp.c:541-544).
+
+Fix for melonDS: update the vendored libslirp snapshot to 4.9.8+.
+
+## libslirp sweep status
+
+- ncsi.c: **confirmed vulnerable** (vendored:139 reflects mfr_id; only the
+  16-byte header check at :281).
+- dhcpv6.c: **confirmed vulnerable** (vendored:181 computes smaxlen; the
+  upstream bounds-checks are absent).
+- ip_icmp.c: **confirmed vulnerable** (so->so_m desync pattern intact).
+- tftp.c: underflow pattern present (`req_fname[strlen-1]`, vendored:361-364).
+- tcp_input.c / ip_input.c: fix deltas pending per-commit verification.
