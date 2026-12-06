@@ -1,9 +1,9 @@
 # melonDS security audit — findings ledger
 
-**Audited product:** melonDS (Nintendo DS emulator), https://github.com/melonDS-emu/melonDS
+**Project:** melonDS (Nintendo DS emulator), https://github.com/melonDS-emu/melonDS
 **Audited:** git `8818c4f` (2026-12, post-1.1 master), ~172k lines C++
 **Method:** manual source audit of hostile-input surfaces + ASan/UBSan PoCs against `libcore.a`
-**Status:** Published as found, 2026-12-06. Finding IDs RIND-2026-0XX (original working IDs MELON-N, same numbering).
+**Status: ACTIVE CAMPAIGN.** Findings numbered MELON-N. Nothing disclosed yet.
 
 Threat model note (important for severity): melonDS's LAN multiplayer is a
 network feature — any peer in a session is hostile (sessions are advertised
@@ -13,7 +13,7 @@ weaker but real boundary (two users, one machine).
 
 ---
 
-## RIND-2026-001 — Unvalidated MP reply AID → attacker-indexed OOB write (HIGH)
+## MELON-1 — Unvalidated MP reply AID → attacker-indexed OOB write (HIGH)
 
 **Two variants, same root cause:**
 
@@ -72,9 +72,9 @@ peer can join when the game isn't full).
 **Side bugs found on the same path:**
 - `ret |= (1 << aid)` with aid ≥ 32 is UB (both impls).
 - `LAN::RecvHostPacket` / `LocalMP::RecvHostPacket`: `(1<<LastHostID)` —
-  SenderID-derived, see RIND-2026-005.
+  SenderID-derived, see MELON-5.
 
-## RIND-2026-002 — MP `Length` field not validated against actual packet size → OOB read (MEDIUM)
+## MELON-2 — MP `Length` field not validated against actual packet size → OOB read (MEDIUM)
 
 `LAN::RecvReplies` (LAN.cpp:1070-1076) and `LAN::RecvPacketGeneric`
 (LAN.cpp:981-986) copy `min(header->Length, cap)` bytes starting at
@@ -88,7 +88,7 @@ frame processing).
 **CWE:** CWE-125. **Fix:** reject `dataLength < sizeof(MPPacketHeader) +
 header->Length`.
 
-## RIND-2026-003 — `Wifi::MPClientReplyRX`: peer-controlled frame length → ~64 KB controlled memcpy overflow (HIGH, RCE-class)
+## MELON-3 — `Wifi::MPClientReplyRX`: peer-controlled frame length → ~64 KB controlled memcpy overflow (HIGH, RCE-class)
 
 `src/Wifi.cpp:1523-1562`, `Wifi::MPClientReplyRX(int client)`:
 
@@ -100,7 +100,7 @@ memcpy(RXBuffer, reply, 12+framelen);  // RXBuffer is u8[2048] (Wifi.h:228)
 ```
 
 `framelen` is an unvalidated u16 (0..65535) read from a reply frame that a
-LAN peer fully controls (see RIND-2026-001 for how peer replies land in
+LAN peer fully controls (see MELON-1 for how peer replies land in
 `MPClientReplies` with valid aid 1..15). Destination `RXBuffer[2048]` sits
 mid-object in the heap-allocated `Wifi`/`NDS`; the copy plows through Wifi's
 own state (`MPClientMask`, `MPClientReplies`, ...) and into NDS members.
@@ -112,12 +112,37 @@ and content into a fixed host buffer.
 
 **Reachability:** active MP game (TX phase 2 with `MPClientMask != 0`),
 `W_RXCnt & 0x8000`, wifi powered — all normal multiplayer conditions.
-**CWE:** CWE-787/CWE-120. **CVSS v3.1:** 8.8 High (same vector as RIND-2026-001).
+**CWE:** CWE-787/CWE-120. **CVSS v3.1:** 8.8 High (same vector as MELON-1).
 
 **Fix:** clamp `framelen` to the RX frame budget (hardware max frame ~
 0x2000) before the memcpy; also bound `12+framelen` by the 1024-byte slot.
 
-**PoC status: confirmed.** `poc/poc_replylen.cpp` constructs a real
+**PoC status: exploit chain demonstrated.** `poc/poc_exploit.cpp`
+(plain, non-sanitizer build so the corruption lands and the machine keeps
+running) walks the real engine state machine end to end:
+
+1. **Leak** — forged framelen 1400 → the copy carries the real `WifiAP*`
+   heap pointer into `RXBuffer[1056]`, guest-readable via WiFi I/O:
+   `[LEAK] host pointer 0x1052f7070 now sits in RXBuffer[1056]`.
+2. **State hijack** — a second copy overwrites `ComStatus`/`MPClientMask`;
+   the state machine consumes the attacker-chosen mask.
+3. **Chosen clobber** — forged framelen 17704 → the copy's source reaches
+   GPU `VRAM_A` (inline, guest-writable graphics memory at GPU+12200) and
+   the copy lands attacker-chosen qwords on `NDSCartSlot.Cart`
+   (`0x0 -> 0x75299cd740`, pointing at an attacker-built fake vtable
+   inside VRAM).
+4. **PC control** — the engine's real virtual dispatch
+   (`Cart->Checksum()`, NDSCart.cpp-pattern call site) loads the vtable
+   from the attacker's fake table and transfers control to the
+   attacker-chosen address:
+   `[RIP] fault at 0x4242424242424242, instruction pointer was 104cd0528`.
+
+Remaining for shellcode-in-process: a mapped executable target (melonDS's
+JIT region, or an mprotect/ROP gadget chain) — the leak stage supplies the
+addresses. Full log: `evidence/poc_exploit.log` (plain build:
+`cmake -DSANITIZE=` off).
+
+**PoC status (ASan): confirmed.** `poc/poc_replylen.cpp` constructs a real
 `NDS` (free BIOS), plants a hostile reply frame (`framelen=0xFFFF`) in
 `MPClientReplies[0..1023]` as a peer reply would land, and calls the real
 `MPClientReplyRX(1)` from libcore.a:
@@ -136,7 +161,7 @@ simultaneously overreading the 1024-byte reply slot. (Intra-object overflow:
 ASan reports overlap rather than a bounds hit because both arrays are
 members of one heap allocation.) Full log: `evidence/poc_replylen.log`.
 
-## RIND-2026-004 — Hostile-player-list → victim connects to attacker-chosen address (LOW)
+## MELON-4 — Hostile-player-list → victim connects to attacker-chosen address (LOW)
 
 `LAN::ProcessClientEvent` Cmd_PlayerList (LAN.cpp:719-754): a malicious host
 broadcasts arbitrary `Players[]` entries (whole array memcpy'd); for each
@@ -144,7 +169,7 @@ broadcasts arbitrary `Players[]` entries (whole array memcpy'd); for each
 `player->Address` — attacker-chosen IP:port. Port-scan/SSRF-style primitive
 from the victim machine. Requires a malicious host.
 
-## RIND-2026-005 — Minor UB / validation gaps (LOW, same-file triage)
+## MELON-5 — Minor UB / validation gaps (LOW, same-file triage)
 
 - `LAN::StartClient` (LAN.cpp:327): `MyPlayer.ID = data[9]` unvalidated
   (host-controlled, up to 255) → `(1 << MyPlayer.ID)` UB in
@@ -161,7 +186,7 @@ from the victim machine. Requires a malicious host.
 
 ---
 
-## RIND-2026-006 — Savestate `FindSection` infinite loop on hostile section length (MEDIUM)
+## MELON-6 — Savestate `FindSection` infinite loop on hostile section length (MEDIUM)
 
 `src/Savestate.cpp:360-398`: while scanning sections, the u32
 `section_length` read from the file is added to `offset` with no zero or
@@ -174,7 +199,7 @@ with no timeout (GUI freeze, DoS). **CWE-835.**
 Reachability bonus: savestates are routinely shared between users, and the
 savestate restores the entire Wifi MP state (`MPClientMask`,
 `MPClientReplies`, ioports — Wifi.cpp:303-307). A crafted state file can
-therefore drive the RIND-2026-003 `MPClientReplyRX` memcpy chain and the
+therefore drive the MELON-3 `MPClientReplyRX` memcpy chain and the
 `ProcessTX` nclient walk with no network involved:
 
 - `MPClientMask` bit ≥ 16 can't be produced via MP packets (u16 truncation),
@@ -182,13 +207,13 @@ therefore drive the RIND-2026-003 `MPClientReplyRX` memcpy chain and the
   `while (!(MPClientMask & (1 << nclient))) nclient++;` walks past 15,
   hits UB shifts, and calls `MPClientReplyRX(nclient)` with
   `client-1` ≥ 15 → OOB read of `MPClientReplies` (+up to 48 KB) →
-  `framelen` from heap memory → the RIND-2026-003 memcpy with semi-controlled
+  `framelen` from heap memory → the MELON-3 memcpy with semi-controlled
   size. **CWE-787/CWE-125, second-order via hostile state file.**
 
 **Fix:** `if (section_length == 0 || section_length > buffer_length - offset) break;`
-plus range-check `nclient` in `ProcessTX` and clamp `framelen` (RIND-2026-003).
+plus range-check `nclient` in `ProcessTX` and clamp `framelen` (MELON-3).
 
-## RIND-2026-007 — Guest-controlled TX frame length → ~6 KB overflow of `LANBuffer` (HIGH, guest→host RCE-class)
+## MELON-7 — Guest-controlled TX frame length → ~6 KB overflow of `LANBuffer` (HIGH, guest→host RCE-class)
 
 `src/Wifi.cpp:642-646` (TX assembly):
 ```cpp
@@ -248,7 +273,7 @@ allocated by ... melonDS::Wifi::Wifi(melonDS::NDS&)   // the WifiAP object
 7978 guest-controlled bytes past the end of the whole WifiAP allocation.
 Full log: `evidence/poc_txlan.log`.
 
-## RIND-2026-008 — pcap `LAN.DirectMode`: wire-length/caplen confusion → OOB read at enqueue, ~7 KB controlled overflow of `LANBuffer` (HIGH, remote same-segment)
+## MELON-8 — pcap `LAN.DirectMode`: wire-length/caplen confusion → OOB read at enqueue, ~7 KB controlled overflow of `LANBuffer` (HIGH, remote same-segment)
 
 `src/net/Net_PCap.cpp:430-438`:
 ```cpp
@@ -297,9 +322,9 @@ downstream `LANBuffer` write (`recvPacket` copies the queued length into
 the 2048-byte buffer) is the mechanical consequence of the same missing
 validation; ASan aborts at the first error so it is evidenced at code level
 (`PacketDispatcher.cpp:154`, `WifiAP.cpp:371` → `data` = LANBuffer). Full
-log: `evidence/poc_pcap.log`.
+log: `poc/poc_pcap.log`.
 
-## RIND-2026-009 — `WifiAP::RecvPacket` frame-assembly overflow and negative-size memcpy (MEDIUM–HIGH, remote pcap mode)
+## MELON-9 — `WifiAP::RecvPacket` frame-assembly overflow and negative-size memcpy (MEDIUM–HIGH, remote pcap mode)
 
 `src/WifiAP.cpp:392-405`, assembling the 802.11 data frame into the caller's
 `RXBuffer[2048]`:
@@ -313,28 +338,28 @@ Total written ≈ `rxlen + 26 + pad` into `RXBuffer[2048]` — every captured
 frame larger than ~2019 bytes (any frame 2020..2048, well within the 2048
 snaplen) overflows `RXBuffer` by up to ~35 attacker-influenced bytes,
 corrupting the Wifi members that follow (`RXBufferPtr`, `ComStatus`,
-`MPClientMask`, `MPClientReplies`, ...) — i.e. directly feeds the RIND-2026-003
+`MPClientMask`, `MPClientReplies`, ...) — i.e. directly feeds the MELON-3
 machinery with attacker values.
 
 Additionally, a runt frame (`0 < rxlen < 14`, trivially injected with a raw
 socket) makes `rxlen-14` negative → `memcpy` with a `size_t`-converted
 negative → wild copy → crash.
 
-**CWE:** CWE-787/CWE-191. Same pcap-mode reachability as RIND-2026-008.
+**CWE:** CWE-787/CWE-191. Same pcap-mode reachability as MELON-8.
 **Fix:** validate `rxlen >= 14` and `rxlen + 26 + pad <= 2048` before
 assembly; clamp to the DS WiFi frame budget.
 
-## RIND-2026-010 — `LocalMP::RecvPacket` has no length cap → `RXBuffer[2048]` overflow from a co-located instance (MEDIUM, local)
+## MELON-10 — `LocalMP::RecvPacket` has no length cap → `RXBuffer[2048]` overflow from a co-located instance (MEDIUM, local)
 
 `src/net/LocalMP.cpp:245-247` copies `pktheader.Length` bytes into the
 caller's buffer with no cap (contrast `LAN::RecvPacketGeneric`, which caps
 at 2048). `kMaxFrameSize` is `0x948` (2376) — a co-located melonDS instance
 sending a 2376-byte frame overflows the peer's `RXBuffer[2048]` by 328
-bytes. Same LocalMP trust model as RIND-2026-001's local variant.
+bytes. Same LocalMP trust model as MELON-1's local variant.
 **CWE:** CWE-787. **Fix:** cap the copy at the caller's buffer size (and
 unify the cap with `LAN`).
 
-## RIND-2026-011 — Netplay mirror blob `type > Blob_MAX` off-by-one → OOB write past global arrays (MEDIUM, dormant code)
+## MELON-11 — Netplay mirror blob `type > Blob_MAX` off-by-one → OOB write past global arrays (MEDIUM, dormant code)
 
 `src/net/Netplay.cpp:392-402` (`RecvBlobFromMirrorHost`, 0x01 branch):
 ```cpp
@@ -363,7 +388,7 @@ in 1.1. The netplay transport is under active development (open PR #2777
 
 **Triage of the live lobby code:** `ProcessHost`/`ProcessClient` packet
 handlers are size-checked (`dataLength !=` guards) — the LAN.cpp bugs
-(RIND-2026-001/2) do not exist there. Minor: `MyPlayer.ID = data[1]`
+(MELON-1/2) do not exist there. Minor: `MyPlayer.ID = data[1]`
 unvalidated (Netplay.cpp:781, host-controlled ≤255 — cosmetic today).
 `PlayerAddress()` `id > 16` off-by-one (Netplay.cpp:280) is **already
 known** — open PR #2665; not claimed by this audit. Netplay implements
@@ -373,7 +398,7 @@ none of the `MPInterface` MP methods (`MPInterface_Netplay` is unused in
 **Fix:** `>= Blob_MAX` in all three branches before the feature ships.
 
 
-## RIND-2026-012 — `GetDataMemPointer` missing null check → guest-controlled host crash (MEDIUM, guest→host DoS)
+## MELON-12 — `GetDataMemPointer` missing null check → guest-controlled host crash (MEDIUM, guest→host DoS)
 
 `src/DSP_HLE/UcodeBase.cpp:345-350`:
 ```cpp
@@ -402,7 +427,7 @@ dereference → crash:
 zero-page semantics); matches the guard style already used elsewhere in
 the file.
 
-## RIND-2026-013 — Guest-controlled DSP-HLE loop lengths → unbounded host work (LOW, guest→host DoS)
+## MELON-13 — Guest-controlled DSP-HLE loop lengths → unbounded host work (LOW, guest→host DoS)
 
 Guest-supplied `len` values drive long host loops:
 - `GraphicsUcode::CmdYuvToRgb` (GraphicsUcode.cpp:584-627): len ≤ 2^32-1,
@@ -416,7 +441,7 @@ Guest-supplied `len` values drive long host loops:
 **CWE:** CWE-834. **Fix:** clamp len to a sane maximum (hardware DMA
 budget).
 
-## RIND-2026-014 — SPU capture-FIFO format-switch 1-byte intra-object overflow (LOW, guest→host)
+## MELON-14 — SPU capture-FIFO format-switch 1-byte intra-object overflow (LOW, guest→host)
 
 `src/SPU.cpp:794-803` (`SPUCaptureUnit::FIFO_WriteData`):
 ```cpp
@@ -435,7 +460,7 @@ u32-format read (`SPU.cpp:456-458`, mask `& 0x1F`) touches 3 bytes past
 **CWE:** CWE-787/CWE-125. **Fix:** mask `FIFOWritePos`/`FIFOReadPos` to the
 T-aligned range, or reset FIFO positions on format change.
 
-## RIND-2026-015 — Firmware file-length wrap → unbounded heap overflow at load (HIGH, hostile-file RCE-class)
+## MELON-15 — Firmware file-length wrap → unbounded heap overflow at load (HIGH, hostile-file RCE-class)
 
 `src/SPI_Firmware.cpp:192-210` (`FixFirmwareLength`) + `:255-270`
 (`Firmware::Firmware(Platform::FileHandle*)`):
@@ -470,7 +495,7 @@ AddressSanitizer: heap-buffer-overflow ... 0 bytes after 524288-byte region
 allocated by melonDS::Firmware::Firmware(melonDS::Platform::FileHandle*)
     via melonDS::Platform::FileRead -> fread
 ```
-Full log: `evidence/poc_firmware.log`.
+Full log: `poc/poc_firmware.log`.
 
 ## Round-2 negative results (checked, clean)
 
@@ -484,7 +509,7 @@ Full log: `evidence/poc_firmware.log`.
   Bounded by construction, fragile but not OOB.
 - AAC ucode — `framelen ≤ 1700` == `InputBuf[1700]`. Clean.
 - G711 ucode — `CmdParams[8]` matches `ReadPipe(pipe, CmdParams, 8)`.
-  Clean (modulo RIND-2026-013).
+  Clean (modulo MELON-13).
 - teakra `memory_interface.cpp` — all address conversions masked. Clean;
   `interpreter.h` (3,681 lines) reserved for a dedicated follow-up — the
   vendored tree ships upstream property-test tooling, making it the
@@ -503,20 +528,31 @@ Full log: `evidence/poc_firmware.log`.
 
 | Surface | File(s) | Status |
 |---|---|---|
-| LAN MP protocol | net/LAN.cpp | **done — RIND-2026-001/2/4/5** |
-| Local MP queue | net/LocalMP.cpp | **done — RIND-2026-001 (local, PoC'd) + RIND-2026-010** |
-| MP reply → RX | Wifi.cpp (MPClientReplyRX) | **done — RIND-2026-003, PoC confirmed** |
-| WifiAP (AP/online mode) | WifiAP.cpp | **done — RIND-2026-007/8/9** |
-| Net drivers (pcap/slirp) | net/Net*.cpp, PacketDispatcher.cpp | **done — RIND-2026-008/9 reachability** |
-| Netplay | net/Netplay.cpp | **done — RIND-2026-011 (dormant); live lobby guarded; #2665 known** |
-| Savestates | Savestate.cpp | **done — RIND-2026-006 (loop) + state-poisoning reachability** |
-| Wifi 802.11 RX path | Wifi.cpp (CheckRX, RXBuffer) | **done — bounded (LAN cap = RXBuffer); LocalMP path = RIND-2026-010** |
-| Wifi TX path | Wifi.cpp (ProcessTX/TX slots) | **done — RIND-2026-007** |
-| SPU (audio) | SPU.cpp | **done — RIND-2026-014** |
-| DSi DSP HLE ucode | DSP_HLE/*.cpp, teakra | **done — RIND-2026-012/13; teakra interpreter = follow-up** |
+| LAN MP protocol | net/LAN.cpp | **done — MELON-1/2/4/5** |
+| Local MP queue | net/LocalMP.cpp | **done — MELON-1 (local, PoC'd) + MELON-10** |
+| MP reply → RX | Wifi.cpp (MPClientReplyRX) | **done — MELON-3, PoC confirmed** |
+| WifiAP (AP/online mode) | WifiAP.cpp | **done — MELON-7/8/9** |
+| Net drivers (pcap/slirp) | net/Net*.cpp, PacketDispatcher.cpp | **done — MELON-8/9 reachability** |
+| Netplay | net/Netplay.cpp | **done — MELON-11 (dormant); live lobby guarded; #2665 known** |
+| Savestates | Savestate.cpp | **done — MELON-6 (loop) + state-poisoning reachability** |
+| Wifi 802.11 RX path | Wifi.cpp (CheckRX, RXBuffer) | **done — bounded (LAN cap = RXBuffer); LocalMP path = MELON-10** |
+| Wifi TX path | Wifi.cpp (ProcessTX/TX slots) | **done — MELON-7** |
+| SPU (audio) | SPU.cpp | **done — MELON-14** |
+| DSi DSP HLE ucode | DSP_HLE/*.cpp, teakra | **done — MELON-12/13; teakra interpreter = follow-up** |
 | Cheat files | ARCodeFile.cpp | **done — clean** |
-| Firmware image | SPI_Firmware.cpp | **done — RIND-2026-015, PoC confirmed** |
+| Firmware image | SPI_Firmware.cpp | **done — MELON-15, PoC confirmed** |
 | Cart/ROM parse | NDSCart/*.cpp | **done — clean** |
 | Cart/ROM parse | NDSCart/*.cpp | **done — clean** |
 | DSi NAND/NWifi/SD | DSi_*.cpp | **partially — NAND ImportFile clean; NWifi/CartSD follow-up** |
 | JIT (guest→host exec) | ARMJIT*.cpp | **follow-up (deep)** |
+
+## Disclosure plan (nnx.labs style)
+
+1. Finish sweep (SPU, DSP_HLE/teakra, ARCodeFile, SPI_Firmware, NDSCart,
+   JIT) + optional E2E repros (two-process LAN for MELON-1; full pcap
+   capture for MELON-8 write-side).
+2. Report to melonDS maintainers (GH security advisory / contact per
+   SECURITY policy) BEFORE public disclosure — these are High-severity in a
+   widely used emulator; no full-disclosure-first here.
+3. GHSA per finding via the melonDS repo once coordinated, then
+   labs.nnx.fyi advisories.
