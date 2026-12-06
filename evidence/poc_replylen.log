@@ -1,0 +1,23 @@
+=================================================================
+==87325==ERROR: AddressSanitizer: memcpy-param-overlap: memory ranges [0x00010f0a1908,0x00010f0b1913) and [0x00010f0a2128, 0x00010f0b2133) overlap
+    #0 0x000102bf65b4 in __asan_memcpy.cold.1+0x24 (libclang_rt.asan_osx_dynamic.dylib:arm64e.x1+0x8e5b4)
+    #1 0x000102ba5e8c in __asan_memcpy+0x1e0 (libclang_rt.asan_osx_dynamic.dylib:arm64e.x1+0x3de8c)
+    #2 0x0001015bbbfc in melonDS::Wifi::MPClientReplyRX(int)+0x1128 (poc_replylen:arm64+0x10064fbfc)
+    #3 0x000100f6d4d0 in main+0xab0 (poc_replylen:arm64+0x1000014d0)
+    #4 0x00019dd91154 in start+0x1a1c (dyld:arm64e.x1+0x30154)
+
+0x00010f0a1908 is located 89919752 bytes inside of 94138072-byte region [0x000109ae0800,0x00010f4a76d8)
+allocated by thread T0 here:
+    #0 0x000102bb6f50 in _Znwm+0x74 (libclang_rt.asan_osx_dynamic.dylib:arm64e.x1+0x4ef50)
+    #1 0x000100f6cb54 in main+0x134 (poc_replylen:arm64+0x100000b54)
+    #2 0x00019dd91154 in start+0x1a1c (dyld:arm64e.x1+0x30154)
+
+0x00010f0a2128 is located 89921832 bytes inside of 94138072-byte region [0x000109ae0800,0x00010f4a76d8)
+allocated by thread T0 here:
+    #0 0x000102bb6f50 in _Znwm+0x74 (libclang_rt.asan_osx_dynamic.dylib:arm64e.x1+0x4ef50)
+    #1 0x000100f6cb54 in main+0x134 (poc_replylen:arm64+0x100000b54)
+    #2 0x00019dd91154 in start+0x1a1c (dyld:arm64e.x1+0x30154)
+
+SUMMARY: AddressSanitizer: memcpy-param-overlap (poc_replylen:arm64+0x10064fbfc) in melonDS::Wifi::MPClientReplyRX(int)+0x1128
+==87325==ABORTING
+poc_replylen: calling MPClientReplyRX(1) with framelen=0xFFFF

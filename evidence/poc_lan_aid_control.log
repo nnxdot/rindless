@@ -1,0 +1,4 @@
+peer: SendReply(aid=2) -> 512 bytes queued
+host: got reply mask 0x0004
+diag: reply content within buffer=1
+no crash -- not vulnerable

@@ -1,0 +1,49 @@
+=================================================================
+==87327==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x628000004d00 at pc 0x000101605fd4 bp 0x00016f206470 sp 0x00016f205c20
+WRITE of size 512 at 0x628000004d00 thread T0
+    #0 0x000101605fd0 in __asan_memcpy+0x324 (libclang_rt.asan_osx_dynamic.dylib:arm64e.x1+0x3dfd0)
+    #1 0x000100be7e94 in melonDS::LocalMP::FIFORead(int, int, void*, int)+0x690 (poc_lan_aid:arm64+0x10000fe94)
+    #2 0x000100bec190 in melonDS::LocalMP::RecvReplies(int, unsigned char*, unsigned long long, unsigned short)+0x1140 (poc_lan_aid:arm64+0x100014190)
+    #3 0x000100bd8e74 in main+0x4f4 (poc_lan_aid:arm64+0x100000e74)
+    #4 0x00019dd91154 in start+0x1a1c (dyld:arm64e.x1+0x30154)
+
+0x628000004d00 is located 4096 bytes after 15360-byte region [0x628000000100,0x628000003d00)
+allocated by thread T0 here:
+    #0 0x000101617068 in _Znam+0x74 (libclang_rt.asan_osx_dynamic.dylib:arm64e.x1+0x4f068)
+    #1 0x000100bd8d98 in main+0x418 (poc_lan_aid:arm64+0x100000d98)
+    #2 0x00019dd91154 in start+0x1a1c (dyld:arm64e.x1+0x30154)
+
+SUMMARY: AddressSanitizer: heap-buffer-overflow (poc_lan_aid:arm64+0x10000fe94) in melonDS::LocalMP::FIFORead(int, int, void*, int)+0x690
+Shadow bytes around the buggy address:
+  0x628000004a80: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x628000004b00: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x628000004b80: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x628000004c00: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x628000004c80: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+=>0x628000004d00:[fa]fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x628000004d80: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x628000004e00: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x628000004e80: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x628000004f00: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x628000004f80: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+Shadow byte legend (one shadow byte represents 8 application bytes):
+  Addressable:           00
+  Partially addressable: 01 02 03 04 05 06 07 
+  Heap left redzone:       fa
+  Freed heap region:       fd
+  Stack left redzone:      f1
+  Stack mid redzone:       f2
+  Stack right redzone:     f3
+  Stack after return:      f5
+  Stack use after scope:   f8
+  Global redzone:          f9
+  Global init order:       f6
+  Poisoned by user:        f7
+  Container overflow:      fc
+  Array cookie:            ac
+  Intra object redzone:    bb
+  ASan internal:           fe
+  Left alloca redzone:     ca
+  Right alloca redzone:    cb
+==87327==ABORTING
+peer: SendReply(aid=20) -> 512 bytes queued

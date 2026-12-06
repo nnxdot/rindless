@@ -1,0 +1,55 @@
+=================================================================
+==89800==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x000106910800 at pc 0x000106b0a568 bp 0x00016afd5290 sp 0x00016afd4a30
+READ of size 1 at 0x000106910800 thread T0
+    #0 0x000106b0a564 in memcpy+0x248 (libclang_rt.asan_osx_dynamic.dylib:arm64e.x1+0x8e564)
+    #1 0x00019dff2480 in __fread+0x188 (libsystem_c.dylib:arm64e.x1+0xc480)
+    #2 0x00019dffafb0 in fread+0x70 (libsystem_c.dylib:arm64e.x1+0x14fb0)
+    #3 0x000106b00a3c in fread+0x30 (libclang_rt.asan_osx_dynamic.dylib:arm64e.x1+0x84a3c)
+    #4 0x000104e2c2cc in melonDS::Platform::FileRead(void*, unsigned long long, unsigned long long, melonDS::Platform::FileHandle*)+0x2c (poc_firmware:arm64+0x1000042cc)
+    #5 0x00010542cd54 in melonDS::Firmware::Firmware(melonDS::Platform::FileHandle*)+0x448 (poc_firmware:arm64+0x100604d54)
+    #6 0x00010542cf10 in melonDS::Firmware::Firmware(melonDS::Platform::FileHandle*)+0x58 (poc_firmware:arm64+0x100604f10)
+    #7 0x000104e28e64 in main+0x444 (poc_firmware:arm64+0x100000e64)
+    #8 0x00019dd91154 in start+0x1a1c (dyld:arm64e.x1+0x30154)
+
+0x000106910800 is located 0 bytes after 524288-byte region [0x000106890800,0x000106910800)
+allocated by thread T0 here:
+    #0 0x000106acb068 in _Znam+0x74 (libclang_rt.asan_osx_dynamic.dylib:arm64e.x1+0x4f068)
+    #1 0x00010542cb58 in melonDS::Firmware::Firmware(melonDS::Platform::FileHandle*)+0x24c (poc_firmware:arm64+0x100604b58)
+    #2 0x00010542cf10 in melonDS::Firmware::Firmware(melonDS::Platform::FileHandle*)+0x58 (poc_firmware:arm64+0x100604f10)
+    #3 0x000104e28e64 in main+0x444 (poc_firmware:arm64+0x100000e64)
+    #4 0x00019dd91154 in start+0x1a1c (dyld:arm64e.x1+0x30154)
+
+SUMMARY: AddressSanitizer: heap-buffer-overflow (libsystem_c.dylib:arm64e.x1+0xc480) in __fread+0x188
+Shadow bytes around the buggy address:
+  0x000106910580: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x000106910600: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x000106910680: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x000106910700: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x000106910780: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+=>0x000106910800:[fa]fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x000106910880: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x000106910900: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x000106910980: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x000106910a00: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x000106910a80: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+Shadow byte legend (one shadow byte represents 8 application bytes):
+  Addressable:           00
+  Partially addressable: 01 02 03 04 05 06 07 
+  Heap left redzone:       fa
+  Freed heap region:       fd
+  Stack left redzone:      f1
+  Stack mid redzone:       f2
+  Stack right redzone:     f3
+  Stack after return:      f5
+  Stack use after scope:   f8
+  Global redzone:          f9
+  Global init order:       f6
+  Poisoned by user:        f7
+  Container overflow:      fc
+  Array cookie:            ac
+  Intra object redzone:    bb
+  ASan internal:           fe
+  Left alloca redzone:     ca
+  Right alloca redzone:    cb
+==89800==ABORTING
+poc_firmware: loading fw_dump.bin (524,289 bytes) via Firmware(file)

@@ -1,0 +1,49 @@
+=================================================================
+==88831==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x61d000000880 at pc 0x00010335a0a4 bp 0x00016d5c69c0 sp 0x00016d5c6170
+READ of size 9000 at 0x61d000000880 thread T0
+    #0 0x00010335a0a0 in __asan_memcpy+0x3f4 (libclang_rt.asan_osx_dynamic.dylib:arm64e.x1+0x3e0a0)
+    #1 0x00010284a238 in melonDS::RingBuffer<32768u>::Write(void const*, unsigned int)+0x5b0 (poc_pcap:arm64+0x100012238)
+    #2 0x0001028490b0 in PacketDispatcher::sendPacket(void const*, int, void const*, int, int, unsigned short)+0x7f0 (poc_pcap:arm64+0x1000110b0)
+    #3 0x000102838ba8 in main+0x228 (poc_pcap:arm64+0x100000ba8)
+    #4 0x00019dd91154 in start+0x1a1c (dyld:arm64e.x1+0x30154)
+
+0x61d000000880 is located 0 bytes after 2048-byte region [0x61d000000080,0x61d000000880)
+allocated by thread T0 here:
+    #0 0x00010336b068 in _Znam+0x74 (libclang_rt.asan_osx_dynamic.dylib:arm64e.x1+0x4f068)
+    #1 0x000102838b18 in main+0x198 (poc_pcap:arm64+0x100000b18)
+    #2 0x00019dd91154 in start+0x1a1c (dyld:arm64e.x1+0x30154)
+
+SUMMARY: AddressSanitizer: heap-buffer-overflow (poc_pcap:arm64+0x100012238) in melonDS::RingBuffer<32768u>::Write(void const*, unsigned int)+0x5b0
+Shadow bytes around the buggy address:
+  0x61d000000600: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x61d000000680: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x61d000000700: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x61d000000780: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x61d000000800: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+=>0x61d000000880:[fa]fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x61d000000900: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x61d000000980: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x61d000000a00: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x61d000000a80: fd fd fd fd fd fd fd fd fd fd fd fd fd fd fd fd
+  0x61d000000b00: fd fd fd fd fd fd fd fd fd fd fd fd fd fd fd fd
+Shadow byte legend (one shadow byte represents 8 application bytes):
+  Addressable:           00
+  Partially addressable: 01 02 03 04 05 06 07 
+  Heap left redzone:       fa
+  Freed heap region:       fd
+  Stack left redzone:      f1
+  Stack mid redzone:       f2
+  Stack right redzone:     f3
+  Stack after return:      f5
+  Stack use after scope:   f8
+  Global redzone:          f9
+  Global init order:       f6
+  Poisoned by user:        f7
+  Container overflow:      fc
+  Array cookie:            ac
+  Intra object redzone:    bb
+  ASan internal:           fe
+  Left alloca redzone:     ca
+  Right alloca redzone:    cb
+==88831==ABORTING
+poc_pcap: RXEnqueue(data=2048B capture, len=9000)
