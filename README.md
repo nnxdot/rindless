@@ -163,11 +163,8 @@ files are used against fixed host buffers without validation.
 
 ## Advisory and CVE status
 
-Five repository advisories are published on this repository, with CVE IDs
-requested from GitHub's CNA (pending assignment, typically a few business
-days). The remaining findings carry complete code-level evidence in the
-findings report; we will file advisories for them on request or as they are
-triaged.
+All 15 findings have published repository advisories with CVE IDs requested
+from GitHub's CNA (pending assignment, typically a few business days).
 
 | Finding | Advisory |
 |---|---|
@@ -176,6 +173,16 @@ triaged.
 | RIND-2026-003 | [GHSA-rwg4-72w4-fmf6](https://github.com/nnxdot/rindless/security/advisories/GHSA-rwg4-72w4-fmf6) |
 | RIND-2026-004 | [GHSA-55c7-5hjx-28hf](https://github.com/nnxdot/rindless/security/advisories/GHSA-55c7-5hjx-28hf) |
 | RIND-2026-005 | [GHSA-j575-m9v2-m52x](https://github.com/nnxdot/rindless/security/advisories/GHSA-j575-m9v2-m52x) |
+| RIND-2026-006 | [GHSA-p95m-mxrf-frv5](https://github.com/nnxdot/rindless/security/advisories/GHSA-p95m-mxrf-frv5) |
+| RIND-2026-007 | [GHSA-xx9p-rmf4-84q6](https://github.com/nnxdot/rindless/security/advisories/GHSA-xx9p-rmf4-84q6) |
+| RIND-2026-008 | [GHSA-xpq8-9w44-ggqr](https://github.com/nnxdot/rindless/security/advisories/GHSA-xpq8-9w44-ggqr) |
+| RIND-2026-009 | [GHSA-mh2c-8ww8-w6qg](https://github.com/nnxdot/rindless/security/advisories/GHSA-mh2c-8ww8-w6qg) |
+| RIND-2026-010 | [GHSA-4qjj-v835-394v](https://github.com/nnxdot/rindless/security/advisories/GHSA-4qjj-v835-394v) |
+| RIND-2026-011 | [GHSA-xp3j-v34g-j8jg](https://github.com/nnxdot/rindless/security/advisories/GHSA-xp3j-v34g-j8jg) |
+| RIND-2026-012 | [GHSA-xf7m-2hw9-67x7](https://github.com/nnxdot/rindless/security/advisories/GHSA-xf7m-2hw9-67x7) |
+| RIND-2026-013 | [GHSA-549h-3763-8588](https://github.com/nnxdot/rindless/security/advisories/GHSA-549h-3763-8588) |
+| RIND-2026-014 | [GHSA-mqv8-85fg-m625](https://github.com/nnxdot/rindless/security/advisories/GHSA-mqv8-85fg-m625) |
+| RIND-2026-015 | [GHSA-gq7m-c45g-45gx](https://github.com/nnxdot/rindless/security/advisories/GHSA-gq7m-c45g-45gx) |
 
 ## Method
 
