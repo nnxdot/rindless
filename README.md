@@ -41,7 +41,7 @@ code evidence. Full detail in the [findings report](advisories/findings-report.m
 
 | # | ID | Finding | Surface | Severity |
 |---|----|---------|---------|----------|
-| 1 | RIND-2026-001 | Unvalidated MP reply AID → peer-indexed OOB write in `MPClientReplies` (LAN: remote; LocalMP: local) | LAN / local MP | High |
+| 1 | RIND-2026-001 | Unvalidated MP reply AID → **remote write-what-where with attacker-chosen content** (real-socket PoC, pre-handshake reachability) + the engine dispatching through the written pointer | LAN / local MP | **Critical (9.8)** |
 | 2 | RIND-2026-002 | Peer-controlled frame length in `Wifi::MPClientReplyRX` → up to 64 KB controlled memcpy overflow of `RXBuffer[2048]`. **Full exploit chain demonstrated: ASLR infoleak → state hijack → chosen heap write → PC control** | WiFi MP | High, RCE demonstrated |
 | 3 | RIND-2026-003 | Guest-controlled TX frame length → ~6 KB overflow of `WifiAP::LANBuffer[2048]` from the guest TX engine | guest → host | High, RCE-class |
 | 4 | RIND-2026-004 | pcap RX path trusts wire length over capture length → OOB read at enqueue, ~7 KB controlled overflow of `LANBuffer` | LAN, `LAN.DirectMode` | High |
@@ -95,6 +95,22 @@ VRAM, landing chosen values on `NDSCartSlot.Cart`, a virtual-dispatched
 pointer → the engine's real virtual call transfers control to the
 attacker-chosen address. Remaining for shellcode: a mapped executable
 target (JIT region or ROP) - the leak supplies the addresses.
+
+The remote variant ([`poc/poc_remote.cpp`](poc/poc_remote.cpp)) shows the
+write-what-where directly over real ENet sockets: ENet connect plus a
+1-byte unauthenticated notice, then one forged reply lands attacker bytes
+on `NDSCartSlot.Cart` through the victim's real session host - and the
+engine's cart dispatch dereferences the attacker's value:
+
+```
+[CORRUPTED] NDSCartSlot.Cart = 0x4141414141414141 - attacker bytes from the wire
+[RIP] fault at 0x4141414141414159 - the engine's cart virtual dispatch
+      dereferenced the attacker's value
+```
+
+Conditions for the remote variant: the victim hosts a session with port
+7064 reachable (users port-forward for internet LAN play) and is actively
+in a multiplayer exchange.
 
 Representative output (all in [`evidence/`](evidence/)):
 

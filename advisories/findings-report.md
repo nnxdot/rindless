@@ -62,9 +62,32 @@ WRITE of size 512 at 0x628000004d00
 0x628000004d00 is located 4096 bytes after 15360-byte region
 ```
 
-**CWE:** CWE-787 (also CWE-20). **CVSS v3.1 (LAN):** 8.8 High
-`AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H` (PR:L = session participant; any LAN
-peer can join when the game isn't full).
+**CWE:** CWE-787 (also CWE-20). **CVSS v3.1:** 9.8 Critical
+`AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`.
+
+**Remote reachability demonstrated.** `poc/poc_remote.cpp` runs a real
+ENet client over real sockets against a victim hosting the real
+`LAN::StartHost` session: ENet connect + the 1-byte `Cmd_PlayerConnect`
+notice (no authentication of any kind), then one forged MP reply with
+`Type = 2 | (16<<16)`. The victim's real `LAN::Process()`/`RecvReplies`
+path executes the OOB copy with the attacker's payload, landing
+`0x4141414141414141` on `NDSCartSlot.Cart` - the write target is chosen by
+the attacker's aid, the content comes straight off the wire, and the
+engine's cart virtual dispatch then dereferences the attacker's value:
+
+```
+[ATTACKER] connected (enet handshake complete - no auth required)
+[CORRUPTED] NDSCartSlot.Cart = 0x4141414141414141 - attacker bytes from the wire
+[RIP] fault at 0x4141414141414159 - the engine's cart virtual dispatch
+      dereferenced the attacker's value
+```
+
+Conditions: the victim hosts a session (port 7064 reachable - users
+port-forward for internet LAN play) and is actively in a multiplayer
+exchange. Session join requires no credentials; the data channel processes
+peer replies before any game-state exchange. Full log:
+`evidence/poc_remote.log` (loopback sockets - the same code path a
+forwarded port serves).
 
 **Fix:** reject `aid` outside 1..15 in both `RecvReplies` implementations
 (and ideally validate `SenderID` against the session player list).

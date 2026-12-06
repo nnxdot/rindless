@@ -25,4 +25,9 @@ clang++ $FLAGS poc/poc_txlan.cpp    $SHIM $CORE -o "$OUT/poc_txlan"
 clang++ $FLAGS poc/poc_pcap.cpp     $SHIM "$MELONDS/src/net/PacketDispatcher.cpp" $CORE -o "$OUT/poc_pcap"
 clang++ $FLAGS poc/poc_firmware.cpp $SHIM $CORE -o "$OUT/poc_firmware"
 
-echo "built: poc_lan_aid poc_replylen poc_txlan poc_pcap poc_firmware"
+clang++ $FLAGS poc/poc_remote.cpp poc/platform_shim.cpp \
+    "$MELONDS/src/net/LAN.cpp" "$MELONDS/src/net/MPInterface.cpp" "$MELONDS/src/net/LocalMP.cpp" \
+    "$BUILD/src/libcore.a" "$BUILD/src/teakra/src/libteakra.a" \
+    -I/opt/homebrew/include -L/opt/homebrew/lib -lenet -o "$OUT/poc_remote"
+
+echo "built: poc_lan_aid poc_replylen poc_txlan poc_pcap poc_firmware poc_remote"
