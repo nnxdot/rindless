@@ -216,10 +216,35 @@ redistributed; the analysis and PoCs are.
 
 ## Downstream notes (until fixes ship)
 
-- Do not join LAN multiplayer sessions with untrusted peers (RIND-2026-001,
-  002, 007).
+- **DSi-mode networking is remote-exploitable today**: the LAN session bugs
+  (RIND-2026-001/002) are reachable by anyone who can reach your session,
+  with no authentication and no interaction. Do not join LAN multiplayer
+  sessions with untrusted peers, and do not port-forward port 7064 while
+  these are unfixed.
+- **A hostile DSi-mode ROM or homebrew can corrupt host memory** through the
+  WiFi mailbox (RIND-2026-019, ~63 KB past `LANBuffer`) and the TX engine
+  (RIND-2026-003, ~6 KB past `LANBuffer`). Do not run untrusted DSi-mode
+  software with networking enabled.
+- **Online play (WFC-style) is exposed through the bundled libslirp 4.8.0**
+  (RIND-2026-016/017/018): the server you connect to - or anyone on that
+  path - reaches the host network stack. Avoid online play until the
+  vendored libslirp is updated to 4.9.8+.
 - Leave `LAN.DirectMode` off unless the local network is trusted
   (RIND-2026-004, 008).
-- Do not load firmware dumps from untrusted sources (RIND-2026-005).
+- Do not load firmware dumps from untrusted sources (RIND-2026-005) or
+  firmware files larger than 512 KB (the overflow trigger).
 - Treat savestates from other people as hostile (RIND-2026-006, and the
   savestate-driven path to RIND-2026-002).
+- Cheat files (`.cht`, `.r4`) are parsed safely (negative result); the
+  Action Replay engine itself processes codes by design.
+
+## Vendor remediation summary
+
+The recurring root cause across 14 of the 19 findings: indices, lengths,
+and pointers arriving from peers, guest code, or user files are used
+against fixed host buffers without validation. The per-finding fixes are
+one-line clamps (see the findings report). Highest priority for the
+vendor: RIND-2026-001/002 (remote session corruption), RIND-2026-019
+(guest heap overflow), RIND-2026-005 (firmware load), and updating the
+vendored libslirp snapshot to 4.9.8+ (covers 016/017/018 plus the
+upstream CVEs).
