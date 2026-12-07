@@ -568,6 +568,7 @@ Full log: `poc/poc_firmware.log`.
 | Wifi 802.11 RX path | Wifi.cpp (CheckRX, RXBuffer) | **done — bounded (LAN cap = RXBuffer); LocalMP path = MELON-10** |
 | Wifi TX path | Wifi.cpp (ProcessTX/TX slots) | **done — MELON-7** |
 | SPU (audio) | SPU.cpp | **done — MELON-14** |
+| DSi NWifi (SDIO WiFi) | DSi_NWifi.cpp | **done — RIND-2026-019, PoC-verified** |
 | DSi DSP HLE ucode | DSP_HLE/*.cpp, teakra | **done — MELON-12/13; teakra interpreter = follow-up** |
 | Cheat files | ARCodeFile.cpp | **done — clean** |
 | Firmware image | SPI_Firmware.cpp | **done — MELON-15, PoC confirmed** |
