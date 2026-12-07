@@ -207,12 +207,16 @@ are listed in the findings report.
 
 ## Provenance
 
-Audit and PoCs performed against melonDS git `8818c4f` and release 1.1
-(affected: all versions through 1.1 and the audited master). PoC platform:
+Audit and PoCs performed against melonDS git `8818c4f` and release 1.1.
+The current nightly build published at
+[melonds.kuribo64.net/nightlies.php](https://melonds.kuribo64.net/nightlies.php)
+is commit `8818c4f` (Dec 3, 2026) - **the exact commit this audit covers**:
+every finding applies to the nightlies as shipped, on all platforms.
+Affected: all versions through 1.1 and the audited master. PoC platform:
 macOS 27, arm64, Apple clang 21. The PoCs construct real emulator objects
-(`NDS`, `Wifi`, `LocalMP`, `Firmware`) from the unmodified sanitizer build;
-no melonDS code was altered. Decompiled or vendored third-party code is not
-redistributed; the analysis and PoCs are.
+(`NDS`, `DSi`, `Wifi`, `LocalMP`, `Firmware`) from the unmodified sanitizer
+build; no melonDS code was altered. Decompiled or vendored third-party code
+is not redistributed; the analysis and PoCs are.
 
 ## Downstream notes (until fixes ship)
 
