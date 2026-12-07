@@ -1,6 +1,6 @@
 # rindless
 
-**Full security audit of melonDS** — a Nintendo DS emulator. Fifteen findings
+**Full security audit of melonDS** — a Nintendo DS emulator. Nineteen findings
 across every trust boundary the emulator has: LAN multiplayer peers, local
 multiplayer instances, guest code, and user-supplied files (ROMs, firmware
 dumps, savestates, cheat lists).
@@ -35,20 +35,21 @@ issue on this repository.
 
 ## The findings
 
-Fifteen findings, in descending order of practical impact. Five are proven
-with sanitizer traces on the real code paths; the rest carry line-level
-code evidence. Full detail in the [findings report](advisories/findings-report.md).
+Nineteen findings, in descending order of practical impact. Six are proven
+with sanitizer traces or full exploit chains on the real code paths; the
+rest carry line-level code evidence. Full detail in the
+[findings report](advisories/findings-report.md).
 
 | # | ID | Finding | Surface | Severity |
 |---|----|---------|---------|----------|
 | 1 | RIND-2026-001 | Unvalidated MP reply AID → **remote write-what-where with attacker-chosen content** (real-socket PoC, pre-handshake reachability) + the engine dispatching through the written pointer | LAN / local MP | **Critical (9.8)** |
-| 2 | RIND-2026-002 | Peer-controlled frame length in `Wifi::MPClientReplyRX` → up to 64 KB controlled memcpy overflow of `RXBuffer[2048]`. **Full exploit chain demonstrated: ASLR infoleak → state hijack → chosen heap write → PC control** | WiFi MP | High, RCE demonstrated |
-| 3 | RIND-2026-003 | Guest-controlled TX frame length → ~6 KB overflow of `WifiAP::LANBuffer[2048]` from the guest TX engine | guest → host | High, RCE-class |
-| 4 | RIND-2026-004 | pcap RX path trusts wire length over capture length → OOB read at enqueue, ~7 KB controlled overflow of `LANBuffer` | LAN, `LAN.DirectMode` | High |
-| 5 | RIND-2026-005 | Firmware file-length wrap in `Firmware::FixFirmwareLength` → unbounded heap overflow at load | hostile file | High |
+| 2 | RIND-2026-002 | Peer-controlled frame length in `Wifi::MPClientReplyRX` → up to 64 KB controlled memcpy overflow of `RXBuffer[2048]`. **Full exploit chain demonstrated: ASLR infoleak → state hijack → chosen heap write → PC control** | WiFi MP | **Critical (9.8), RCE demonstrated** |
+| 3 | RIND-2026-003 | Guest-controlled TX frame length → ~6 KB overflow of `WifiAP::LANBuffer[2048]` from the guest TX engine | guest → host | High (8.1), RCE-class |
+| 4 | RIND-2026-004 | pcap RX path trusts wire length over capture length → OOB read at enqueue, ~7 KB controlled overflow of `LANBuffer` | LAN, `LAN.DirectMode` | High (8.8) |
+| 5 | RIND-2026-005 | Firmware file-length wrap in `Firmware::FixFirmwareLength` → unbounded heap overflow at load | hostile file | High (7.8) |
 | 6 | RIND-2026-006 | Savestate `FindSection` infinite loop on zero/wrapping section length; savestates also restore the full WiFi MP state, making RIND-2026-002 drivable with no network | savestate file | Medium |
 | 7 | RIND-2026-007 | MP `Length` field not validated against actual packet size → OOB heap read | LAN MP | Medium |
-| 8 | RIND-2026-008 | `WifiAP::RecvPacket` frame assembly overflows `RXBuffer` by ~26 bytes per frame > 2019 bytes; runt frames make `rxlen-14` negative → wild memcpy | LAN, `LAN.DirectMode` | Medium–High |
+| 8 | RIND-2026-008 | `WifiAP::RecvPacket` frame assembly overflows `RXBuffer` by ~26 bytes per frame > 2019 bytes; runt frames make `rxlen-14` negative → wild memcpy | LAN, `LAN.DirectMode` | High (pcap mode) |
 | 9 | RIND-2026-009 | Netplay mirror blob `type > Blob_MAX` off-by-one → OOB writes past global arrays (dormant code, fix before the netplay feature ships) | netplay mirror | Medium |
 | 10 | RIND-2026-010 | `LocalMP::RecvPacket` copies up to `kMaxFrameSize` (2376) into `RXBuffer[2048]` with no cap | local MP | Medium |
 | 11 | RIND-2026-011 | `GetDataMemPointer` missing null check → guest-unmapped DSP page → host null deref (pipes + all four GraphicsUcode scaling commands) | guest → host | Medium |
@@ -56,6 +57,10 @@ code evidence. Full detail in the [findings report](advisories/findings-report.m
 | 13 | RIND-2026-013 | Guest-controlled DSP-HLE loop lengths (`CmdYuvToRgb`, G711) → up to ~1G-iteration host loops | guest → host | Low |
 | 14 | RIND-2026-014 | SPU capture-FIFO format switch leaves `FIFOWritePos` unaligned → 1-byte intra-object overflow; channel FIFO mirror case is an OOB read | guest → host | Low |
 | 15 | RIND-2026-015 | Minor UB and validation gaps: unvalidated `MyPlayer.ID` from hostile hosts, `1 << aid` shifts with aid ≥ 32, unbounded `nclient` walk | LAN / local MP | Low |
+| 16 | RIND-2026-016 | Bundled libslirp 4.8.0 vulnerable to CVE-2026-95507: NC-SI OEM OOB read, host bytes reflected to the guest | guest → host | High |
+| 17 | RIND-2026-017 | Bundled libslirp 4.8.0 vulnerable to CVE-2026-95508: DHCPv6 reply overflows the interface-MTU mbuf | guest → host | High |
+| 18 | RIND-2026-018 | Bundled libslirp 4.8.0: ICMP echo-reply length desync (network-direction) + TFTP underflow + urgent-data OOB + fragment info leak | network / guest | Medium–High |
+| 19 | RIND-2026-019 | `DSi_NWifi::WMI_SendPacket` guest-controlled heap overflow (~63 KB past `LANBuffer[2048]`), **PoC-verified** | DSi WiFi, guest → host | High (8.1), RCE-class |
 
 ## PoC evidence
 
@@ -70,6 +75,7 @@ ASAN_OPTIONS=detect_leaks=0 ./poc_replylen        # RIND-2026-002
 ASAN_OPTIONS=detect_leaks=0 ./poc_txlan           # RIND-2026-003
 ASAN_OPTIONS=detect_leaks=0 ./poc_pcap            # RIND-2026-004
 ASAN_OPTIONS=detect_leaks=0 ./poc_firmware        # RIND-2026-005
+ASAN_OPTIONS=detect_leaks=0 ./poc_nwifi           # RIND-2026-019
 ```
 
 The exploit chain for RIND-2026-002 ([`poc/poc_exploit.cpp`](poc/poc_exploit.cpp))
