@@ -169,7 +169,7 @@ files are used against fixed host buffers without validation.
 
 ## Advisory and CVE status
 
-All 15 findings have published repository advisories with CVE IDs requested
+All 19 findings have published repository advisories with CVE IDs requested
 from GitHub's CNA (pending assignment, typically a few business days).
 
 | Finding | Advisory |
