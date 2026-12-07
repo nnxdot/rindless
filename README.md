@@ -186,6 +186,7 @@ from GitHub's CNA (pending assignment, typically a few business days).
 | RIND-2026-016 | [GHSA-85f8-357h-7cf6](https://github.com/nnxdot/rindless/security/advisories/GHSA-85f8-357h-7cf6) - bundles libslirp vulnerable to CVE-2026-95507 |
 | RIND-2026-017 | [GHSA-2p34-68jj-ww2g](https://github.com/nnxdot/rindless/security/advisories/GHSA-2p34-68jj-ww2g) - bundles libslirp vulnerable to CVE-2026-95508 |
 | RIND-2026-018 | [GHSA-vwcm-89hj-fwfv](https://github.com/nnxdot/rindless/security/advisories/GHSA-vwcm-89hj-fwfv) - bundles libslirp with ICMP desync and other upstream-fixed defects |
+| RIND-2026-019 | [GHSA-3m2f-jq6g-v94j](https://github.com/nnxdot/rindless/security/advisories/GHSA-3m2f-jq6g-v94j) - DSi WiFi (NWifi) WMI_SendPacket ~63 KB guest-controlled heap overflow |
 
 ## Method
 

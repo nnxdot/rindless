@@ -620,6 +620,53 @@ only, so network-direction replies need the socket path). The finding
 stands on the upstream-fix differential; the scenario reconstruction
 continues.
 
+## RIND-2026-019 — DSi_NWifi::WMI_SendPacket guest-controlled heap overflow (HIGH, guest→host RCE-class)
+
+`src/DSi_NWifi.cpp:1322-1347` (DSi WiFi, SDIO mailbox interface):
+
+```cpp
+u16 plen;                                        // from the guest frame
+if (plen > len-16) { ... return; }               // len is ALSO guest u16
+...
+int lan_len = (plen - 8) + 14;
+memcpy(&LANBuffer[0], dstmac, 6); ...
+for (int i = 0; i < lan_len-14; i++)
+    LANBuffer[14+i] = Mailbox[0].Read();         // LANBuffer is u8[2048]!
+```
+
+The length check only bounds `plen` against the guest-supplied WMI message
+length `len` (u16, up to 65535) - never against the buffer. With
+len = 0xFFFF, plen = 0xFFE7 passes and the copy loop writes 65511
+guest-controlled bytes into `LANBuffer[2048]` (DSi_NWifi.h:149) — a ~63.5 KB
+overflow of the DSi_NWifi object and everything after it in the heap.
+
+**Reachability:** the DSi's WiFi chip is driven by guest code through the
+SDIO mailbox interface (BMI/HTC/WMI boot phases). Any DSi-mode guest — a
+malicious ROM or homebrew — reaches the copy through the real SDIO mailbox
+path, exactly as the PoC drives it: BMI_DONE → HTC setup → WMI connect →
+forged WMI data packet. Same guest→host class as MELON-7/RIND-2026-003.
+
+**CWE:** CWE-787. **CVSS v3.1:** 8.1 High `AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H`.
+
+**PoC status: confirmed.** `poc/poc_nwifi.cpp` constructs a real DSi
+(ASan build), drives the real SDIO mailbox interface through all three
+boot phases (BMI_DONE → HTC setup → WMI connect to the emulated AP), then
+sends the forged WMI data packet. The overflow corrupts the DSi_NWifi
+object (3480-byte heap allocation) and runs into the redzone:
+
+```
+ERROR: AddressSanitizer: heap-buffer-overflow on 0x620000000e18
+WRITE of size 1 at 0x620000000e18 thread T0
+[NSP] COPY LOOP: lan_len=65517 -> 65503 bytes into LANBuffer at 0x620000000614
+0x620000000e18 is located 0 bytes after 3480-byte region [0x620000000080,0x620000000e18)
+```
+
+Full log: `evidence/poc_nwifi.log` + `evidence/poc_nwifi_asan_full.txt`.
+
+**Fix:** bound `plen` against `sizeof(LANBuffer) - 14` (and reject
+`len < 16` before the `len-16` arithmetic).
+
+
 ## libslirp sweep status
 
 - ncsi.c: **confirmed vulnerable** (vendored:139 reflects mfr_id; only the

@@ -1,0 +1,46 @@
+=================================================================
+==16788==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x620000000e18 at pc 0x000102981f90 bp 0x00016d48e3b0 sp 0x00016d48e3a8
+WRITE of size 1 at 0x620000000e18 thread T0
+    #0 0x000102981f8c  (/Users/mei/Projects/melonds-cve/poc_nwifi:arm64+0x100011f8c)
+    #1 0x00010297b750  (/Users/mei/Projects/melonds-cve/poc_nwifi:arm64+0x10000b750)
+    #2 0x000102977af8  (/Users/mei/Projects/melonds-cve/poc_nwifi:arm64+0x100007af8)
+    #3 0x000102971060  (/Users/mei/Projects/melonds-cve/poc_nwifi:arm64+0x100001060)
+    #4 0x00019dd91154  (/usr/lib/dyld:arm64e.x1+0x30154)
+
+0x620000000e18 is located 0 bytes after 3480-byte region [0x620000000080,0x620000000e18)
+allocated by thread T0 here:
+    #0 0x0001045fef2c  (/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/21/lib/darwin/libclang_rt.asan_osx_dynamic.dylib:arm64e.x1+0x4ef2c)
+
+SUMMARY: AddressSanitizer: heap-buffer-overflow (/Users/mei/Projects/melonds-cve/poc_nwifi:arm64+0x100011f8c) 
+Shadow bytes around the buggy address:
+  0x620000000b80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x620000000c00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x620000000c80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x620000000d00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x620000000d80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+=>0x620000000e00: 00 00 00[fa]fa fa fa fa fa fa fa fa fa fa fa fa
+  0x620000000e80: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x620000000f00: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x620000000f80: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x620000001000: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x620000001080: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+Shadow byte legend (one shadow byte represents 8 application bytes):
+  Addressable:           00
+  Partially addressable: 01 02 03 04 05 06 07 
+  Heap left redzone:       fa
+  Freed heap region:       fd
+  Stack left redzone:      f1
+  Stack mid redzone:       f2
+  Stack right redzone:     f3
+  Stack after return:      f5
+  Stack use after scope:   f8
+  Global redzone:          f9
+  Global init order:       f6
+  Poisoned by user:        f7
+  Container overflow:      fc
+  Array cookie:            ac
+  Intra object redzone:    bb
+  ASan internal:           fe
+  Left alloca redzone:     ca
+  Right alloca redzone:    cb
+==16788==ABORTING
